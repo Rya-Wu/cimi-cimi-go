@@ -15,6 +15,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/layout"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
+	cimui "mygo-harness/internal/ui"
 )
 
 // ---- plugins view ----
@@ -262,7 +263,7 @@ func (a *app) builtinPluginCard(c *ui.Context, p Plugin) {
 	on := a.enabledTool(p.ID)
 	plgCard(c, open, func() {
 		plgIcon(c, plgCategoryIcon(p.Category))
-		plgTitle(c, p.Name, ellipsis(p.Description, 100), nil)
+		plgTitle(c, p.Name, cimui.Ellipsis(p.Description, 100), nil)
 	}, func() {
 		pluginBadge(c, on)
 		plgSwitch(c, "启用 "+p.Name, on, func(v bool) { a.setEnabled(p.ID, v) })
@@ -302,7 +303,7 @@ func (a *app) experimentalCard(c *ui.Context, name, desc, key string) {
 	on := a.experimentalOn(key)
 	plgCard(c, nil, func() {
 		plgIcon(c, lucide.FlaskConical())
-		plgTitle(c, name, ellipsis(desc, 120), func() {
+		plgTitle(c, name, cimui.Ellipsis(desc, 120), func() {
 			display.Tag(c, "实验性", display.TagProps{Color: display.TagWarning, Size: theme.Small})
 		})
 	}, func() {
@@ -332,7 +333,7 @@ func (a *app) packageCard(c *ui.Context, p PluginPackage) {
 	open := a.boolRef(a.pkgOpen, p.ID)
 	plgCard(c, open, func() {
 		plgIcon(c, lucide.Package())
-		plgTitle(c, p.Name, ellipsis(p.Description, 100), func() {
+		plgTitle(c, p.Name, cimui.Ellipsis(p.Description, 100), func() {
 			plgSmallTag(c, "v"+p.Version)
 			plgSmallTag(c, p.Source)
 		})
@@ -347,7 +348,7 @@ func (a *app) packageCard(c *ui.Context, p PluginPackage) {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(1).Children(func() {
 					display.Text(c, tool.Name, display.TextProps{Code: true})
-					display.Text(c, ellipsis(tool.Description, 90), display.TextProps{Type: display.TextSecondary, FontSize: 12})
+					display.Text(c, cimui.Ellipsis(tool.Description, 90), display.TextProps{Type: display.TextSecondary, FontSize: 12})
 				})
 				plgSwitch(c, "启用 "+tool.Name, a.cfg.packageChildOn(p.ID, tool.Name), func(v bool) {
 					a.setEnabled(p.ID+"/"+tool.Name, v)
@@ -451,7 +452,7 @@ func (a *app) marketIndexRow(c *ui.Context, src string) {
 	plgCard(c, nil, func() {
 		display.Icon(c, lucide.Store(), display.IconProps{Size: display.IconSmall})
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
-			display.Text(c, ellipsis(src, 90), display.TextProps{Code: true, Rows: 1})
+			display.Text(c, cimui.Ellipsis(src, 90), display.TextProps{Code: true, Rows: 1})
 		})
 	}, func() {
 		label := "删除"
@@ -503,7 +504,7 @@ func (a *app) marketStatusRow(c *ui.Context) {
 			}
 		})
 		if a.marketErr != "" {
-			feedback.Alert(c, "拉取失败："+ellipsis(a.marketErr, 80), feedback.AlertProps{Type: feedback.Error})
+			feedback.Alert(c, "拉取失败："+cimui.Ellipsis(a.marketErr, 80), feedback.AlertProps{Type: feedback.Error})
 		}
 		if empty {
 			display.Empty(c, display.EmptyProps{Icon: lucide.Store(), Title: "还没有插件市场", Description: "添加一个插件市场索引，即可在这里浏览和安装其中的插件"})
@@ -543,7 +544,7 @@ func (a *app) marketEntryCard(c *ui.Context, e MarketEntry) {
 	plgCard(c, nil, func() {
 		plgIcon(c, lucide.Package())
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
-			plgTitle(c, e.Name, ellipsis(e.Description, 100), func() {
+			plgTitle(c, e.Name, cimui.Ellipsis(e.Description, 100), func() {
 				plgSmallTag(c, "v"+e.Version)
 				plgSmallTag(c, e.Source)
 			})
@@ -661,7 +662,7 @@ func (a *app) mcpServerCard(c *ui.Context, name string) {
 			})
 			label, msg := a.mcp.serverStatus(name)
 			if msg != "" {
-				display.Text(c, "最近错误："+ellipsis(msg, 90), display.TextProps{Type: display.TextDanger, FontSize: 12, Rows: 1})
+				display.Text(c, "最近错误："+cimui.Ellipsis(msg, 90), display.TextProps{Type: display.TextDanger, FontSize: 12, Rows: 1})
 			} else if label == "已连接" {
 				display.Text(c, "已连接", display.TextProps{Type: display.TextSecondary, FontSize: 12})
 			} else {
@@ -675,7 +676,7 @@ func (a *app) mcpServerCard(c *ui.Context, name string) {
 			for _, tl := range tools {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					display.Text(c, mcpSpecName(name, tl.Name), display.TextProps{Code: true})
-					display.Text(c, ellipsis(tl.Description, 80), display.TextProps{Type: display.TextSecondary, FontSize: 12, Rows: 1})
+					display.Text(c, cimui.Ellipsis(tl.Description, 80), display.TextProps{Type: display.TextSecondary, FontSize: 12, Rows: 1})
 				})
 			}
 		} else {

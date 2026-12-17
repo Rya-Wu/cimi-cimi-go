@@ -18,6 +18,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/feedback"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 
+	cimui "mygo-harness/internal/ui"
 	"mygo-harness/internal/agent"
 	"mygo-harness/internal/llm"
 	"mygo-harness/internal/mcp"
@@ -1669,7 +1670,7 @@ func (a *app) send() {
 	a.ses.AppendEvent("user", evData)
 	a.bumpSession(a.ses.Meta.ID, a.ses.Meta.Workspace)
 	if a.ses.Meta.Title == "新会话" {
-		a.ses.Retitle(ellipsis(displayText, 24))
+		a.ses.Retitle(cimui.Ellipsis(displayText, 24))
 		a.refreshSessions()
 		a.autoTitleAsync(displayText)
 	}
@@ -2482,9 +2483,9 @@ func (a *app) compactTokenLimit() int {
 func (a *app) publishCompact(runID string, ses *Session, ag *agent.Agent, summary string) {
 	if ses != nil && ag != nil {
 		ses.SaveHistory(ag.History)
-		ses.AppendEvent("compact", map[string]any{"summary": ellipsis(summary, 400)})
+		ses.AppendEvent("compact", map[string]any{"summary": cimui.Ellipsis(summary, 400)})
 	}
-	text := "历史已压缩：" + ellipsis(summary, 60)
+	text := "历史已压缩：" + cimui.Ellipsis(summary, 60)
 	if ses != nil {
 		ses.AppendEvent("note", map[string]any{"text": text})
 	}

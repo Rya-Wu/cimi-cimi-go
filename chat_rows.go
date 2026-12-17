@@ -13,6 +13,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/display"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
+	cimui "mygo-harness/internal/ui"
 )
 
 // chatRow is one timeline list row: a message, or the folded steps of a
@@ -336,7 +337,7 @@ func liveActivity(steps []*uiMsg) string {
 		if line == "" {
 			line = "…"
 		}
-		return "思考中  " + ellipsis(line, 72)
+		return "思考中  " + cimui.Ellipsis(line, 72)
 	}
 	if m.tool != nil && (m.tool.name == "bash" || m.tool.name == "pwsh") {
 		cmd := ""
@@ -348,12 +349,12 @@ func liveActivity(steps []*uiMsg) string {
 		if cmd == "" {
 			cmd = "…"
 		}
-		return "运行命令  " + ellipsis(cmd, 72)
+		return "运行命令  " + cimui.Ellipsis(cmd, 72)
 	}
 	if m.tool != nil {
 		title, summary, _ := toolSummary(m.tool)
 		if summary != "" {
-			return title + "  " + ellipsis(summary, 72)
+			return title + "  " + cimui.Ellipsis(summary, 72)
 		}
 		return title
 	}
@@ -467,7 +468,7 @@ func (a *app) chatReasoning(c *ui.Context, m *uiMsg, thinking bool) {
 	line := firstReasoningLine(m.reasoning)
 	label := title
 	if line != "" && !m.reasoningOpen {
-		label += "  " + ellipsis(line, 72)
+		label += "  " + cimui.Ellipsis(line, 72)
 	}
 	ui.Column(c).Gap(8).Children(func() {
 		head := ui.Row(c).Gap(6).AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(title)
@@ -545,7 +546,7 @@ func turnEdits(edits []*uiMsg) []fileChange {
 			fc.binary = true
 			continue
 		}
-		if imageMime(strings.ToLower(filepath.Ext(path))) != "" {
+		if cimui.ImageMime(strings.ToLower(filepath.Ext(path))) != "" {
 			fc.binary = true
 			continue
 		}

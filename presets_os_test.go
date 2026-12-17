@@ -4,6 +4,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	cimui "mygo-harness/internal/ui"
 )
 
 func TestApplyCwdTemplateWindowsShell(t *testing.T) {
@@ -24,10 +25,10 @@ func TestApplyCwdTemplateWindowsShell(t *testing.T) {
 }
 
 func TestMarkdownMentionsPath(t *testing.T) {
-	if !markdownMentionsPath("见 ![cat](cat.jpg)", "cat.jpg") {
+	if !cimui.MarkdownMentionsPath("见 ![cat](cat.jpg)", "cat.jpg") {
 		t.Fatal("basename image")
 	}
-	if markdownMentionsPath("路径 cat.jpg", "cat.jpg") {
+	if cimui.MarkdownMentionsPath("路径 cat.jpg", "cat.jpg") {
 		t.Fatal("plain path should not count as markdown image")
 	}
 }

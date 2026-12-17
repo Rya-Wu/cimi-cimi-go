@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/display"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
+	cimui "mygo-harness/internal/ui"
 )
 
 const (
@@ -308,7 +309,7 @@ func (a *app) diffOutputCard(c *ui.Context, m *uiMsg) bool {
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Wrap().Children(func() {
 		display.Tag(c, "+"+strconv.Itoa(added), display.TagProps{Color: display.TagSuccess, Size: theme.Small})
 		display.Tag(c, "−"+strconv.Itoa(removed), display.TagProps{Color: display.TagError, Size: theme.Small})
-		if lang := readLang(path); lang != "" {
+		if lang := cimui.ReadLang(path); lang != "" {
 			display.Tag(c, lang, display.TagProps{Size: theme.Small})
 		} else {
 			display.Tag(c, "代码块", display.TagProps{Size: theme.Small})
@@ -344,7 +345,7 @@ func (a *app) diffOutputCard(c *ui.Context, m *uiMsg) bool {
 	a.callBlock(c, m, toolCopyText(m.tool, full), func() {
 		if hidden > 0 && !m.tool.outputOpen {
 			_, headN, tailN, _ := bashHeadTail(len(rows), chatDiffMaxLines, false)
-			chatCodeEmbedded(c.Key("head"), joinCall(toolInvocation(m.tool), textOf(rows[:headN])), "diff", true)
+			chatCodeEmbedded(c.Key("head"), cimui.JoinCall(toolInvocation(m.tool), textOf(rows[:headN])), "diff", true)
 			rest := "… 其余 " + strconv.Itoa(hidden) + " 行"
 			if chatSmallButton(c, rest).Label("展开其余 " + strconv.Itoa(hidden) + " 行差异").Clicked() {
 				m.tool.outputOpen = true
@@ -354,7 +355,7 @@ func (a *app) diffOutputCard(c *ui.Context, m *uiMsg) bool {
 			}
 			return
 		}
-		chatCodeEmbedded(c.Key("head"), joinCall(toolInvocation(m.tool), full), "diff", true)
+		chatCodeEmbedded(c.Key("head"), cimui.JoinCall(toolInvocation(m.tool), full), "diff", true)
 	})
 	return true
 }

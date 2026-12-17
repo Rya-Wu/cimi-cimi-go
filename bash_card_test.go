@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	cimui "mygo-harness/internal/ui"
 )
 
 // showToolMsg puts one tool on the timeline and opens the steps row around it.
@@ -18,13 +19,13 @@ func showToolMsg(a *app, msg *uiMsg) {
 }
 
 func TestBashToolCardStatus(t *testing.T) {
-	if code, ok := bashExitCode("boom\n[exit] rc=2"); !ok || code != 2 {
+	if code, ok := cimui.BashExitCode("boom\n[exit] rc=2"); !ok || code != 2 {
 		t.Fatalf("code: %v %v", code, ok)
 	}
-	if code, ok := bashExitCode("ok\n[exit] rc=0"); !ok || code != 0 {
+	if code, ok := cimui.BashExitCode("ok\n[exit] rc=0"); !ok || code != 0 {
 		t.Fatalf("zero: %v %v", code, ok)
 	}
-	if !bashOutputEmpty("(no output)") || !bashOutputEmpty("  \n[exit] rc=1") || !bashOutputEmpty(" \n ") || bashOutputEmpty("files\n") {
+	if !cimui.BashOutputEmpty("(no output)") || !cimui.BashOutputEmpty("  \n[exit] rc=1") || !cimui.BashOutputEmpty(" \n ") || cimui.BashOutputEmpty("files\n") {
 		t.Fatal("empty detection")
 	}
 	a := newTestApp(t)

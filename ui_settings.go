@@ -21,6 +21,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/layout"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
+	cimui "mygo-harness/internal/ui"
 )
 
 // ---- settings view ----
@@ -242,7 +243,7 @@ func (a *app) secMCP(c *ui.Context) {
 							display.Text(c, cmd, display.TextProps{Type: display.TextSecondary, FontSize: 12, Code: true, Rows: 1})
 						}
 						if statusErr != "" {
-							display.Text(c, "最近错误："+ellipsis(statusErr, 90), display.TextProps{Type: display.TextDanger, FontSize: 12, Rows: 1})
+							display.Text(c, "最近错误："+cimui.Ellipsis(statusErr, 90), display.TextProps{Type: display.TextDanger, FontSize: 12, Rows: 1})
 						}
 					})
 					label := "删除"
@@ -588,7 +589,7 @@ func (a *app) secSkills(c *ui.Context) {
 						}
 					})
 					if s.Description != "" {
-						display.Text(c, ellipsis(s.Description, 100), display.TextProps{Type: display.TextSecondary, FontSize: 12})
+						display.Text(c, cimui.Ellipsis(s.Description, 100), display.TextProps{Type: display.TextSecondary, FontSize: 12})
 					}
 					display.Text(c, s.Path, display.TextProps{Type: display.TextSecondary, FontSize: 11, Code: true, Rows: 1})
 				})
@@ -703,7 +704,7 @@ func (a *app) secStats(c *ui.Context) {
 			{"会话总数", fmt.Sprint(a.statsSessions)},
 			{"轨迹事件", fmt.Sprint(a.statsEvents)},
 			{"当前模型", a.cfg.Model},
-			{"当前工作区", ellipsis(a.cfg.WorkDir, 40)},
+			{"当前工作区", cimui.Ellipsis(a.cfg.WorkDir, 40)},
 		} {
 			if i > 0 {
 				setDivider(c.Key(i))
@@ -745,7 +746,7 @@ func (a *app) fetchBalance() {
 		defer resp.Body.Close()
 		if resp.StatusCode != 200 {
 			b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-			a.applyBalance("", "", "", "", fmt.Sprintf("API 返回 %d: %s", resp.StatusCode, ellipsis(string(b), 120)))
+			a.applyBalance("", "", "", "", fmt.Sprintf("API 返回 %d: %s", resp.StatusCode, cimui.Ellipsis(string(b), 120)))
 			return
 		}
 		var out struct {

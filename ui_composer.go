@@ -25,6 +25,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/overlay"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 
+	cimui "mygo-harness/internal/ui"
 	"mygo-harness/internal/llm"
 )
 
@@ -573,19 +574,6 @@ func isUnsupportedImage(ext string) bool {
 	}
 }
 
-func imageMime(ext string) string {
-	switch ext {
-	case ".png":
-		return "image/png"
-	case ".jpg", ".jpeg":
-		return "image/jpeg"
-	case ".gif":
-		return "image/gif"
-	case ".webp":
-		return "image/webp"
-	}
-	return ""
-}
 
 func (a *app) sessionUnavailable() bool {
 	if a.ses != nil {
@@ -760,7 +748,7 @@ func (a *app) addAttachmentPath(p string) {
 		a.errText = "仅支持 PNG、JPG、WebP、GIF 格式的图片"
 		return
 	}
-	if mime := imageMime(ext); mime != "" {
+	if mime := cimui.ImageMime(ext); mime != "" {
 		if !a.modelSupportsImages() {
 			a.errText = "当前模型不支持图片，请切换支持图片的模型"
 			return

@@ -33,6 +33,7 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"go.yaml.in/yaml/v3"
 
+	cimui "mygo-harness/internal/ui"
 	"mygo-harness/internal/llm"
 )
 
@@ -811,7 +812,7 @@ func convertCMHSession(lines [][]byte, mode string) (cmhConverted, error) {
 	}
 	out.meta.Title = title
 	if out.meta.Title == "" {
-		out.meta.Title = ellipsis(firstUser, 24)
+		out.meta.Title = cimui.Ellipsis(firstUser, 24)
 	}
 	out.history = pairToolResults(out.history)
 	return out, nil

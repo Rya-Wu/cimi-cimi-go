@@ -24,6 +24,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/overlay"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 
+	cimui "mygo-harness/internal/ui"
 	"mygo-harness/internal/agent"
 )
 
@@ -426,7 +427,7 @@ func todoPlanLine(args string) (summary, extra string) {
 		}
 	}
 	summary = fmt.Sprintf("%d/%d 已完成", done, len(body.Todos))
-	text, named := activeContent(active)
+	text, named := cimui.ActiveContent(active)
 	if !named {
 		return summary, ""
 	}
@@ -437,73 +438,11 @@ func todoPlanLine(args string) (summary, extra string) {
 	return summary, extra
 }
 
-func activeContent(active []any) (string, bool) {
-	if len(active) == 0 {
-		return "", false
-	}
-	text, ok := active[0].(string)
-	if !ok || strings.TrimSpace(text) == "" {
-		return "", false
-	}
-	return text, true
-}
 
-func bashExitCode(result string) (int, bool) {
-	const mark = "[exit] rc="
-	i := strings.LastIndex(result, mark)
-	if i < 0 {
-		return 0, false
-	}
-	rest := result[i+len(mark):]
-	end := 0
-	for end < len(rest) && rest[end] >= '0' && rest[end] <= '9' {
-		end++
-	}
-	if end == 0 {
-		return 0, false
-	}
-	n, err := strconv.Atoi(rest[:end])
-	if err != nil {
-		return 0, false
-	}
-	return n, true
-}
 
-func bashOutputEmpty(result string) bool {
-	return strings.TrimSpace(bashOutputBody(result)) == ""
-}
 
-func bashOutputBody(result string) string {
-	text := result
-	if i := strings.LastIndex(text, "[exit] rc="); i >= 0 {
-		text = text[:i]
-	}
-	text = strings.TrimRight(text, "\r\n")
-	if strings.TrimSpace(text) == "(no output)" {
-		return ""
-	}
-	return text
-}
 
-func bashOutputLines(body string) []string {
-	if body == "" {
-		return nil
-	}
-	if strings.HasSuffix(body, "\n") {
-		body = body[:len(body)-1]
-	}
-	return strings.Split(body, "\n")
-}
 
-func bashCommand(args string) string {
-	var body struct {
-		Command string `json:"command"`
-	}
-	if json.Unmarshal([]byte(args), &body) != nil {
-		return ""
-	}
-	return strings.TrimSpace(body.Command)
-}
 
 const chatReadMaxLines = 8
 
@@ -512,55 +451,16 @@ type readLine struct {
 	text   string
 }
 
-func readArgPath(args string) string {
-	var body struct {
-		Path string `json:"path"`
-	}
-	if json.Unmarshal([]byte(args), &body) != nil {
-		return ""
-	}
-	return body.Path
-}
 
-func readLang(path string) string {
-	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(path), "."))
-	return ext
-}
 
-func parseReadLine(line string) (int, string, bool) {
-	tab := strings.IndexByte(line, '\t')
-	if tab < 0 {
-		return 0, "", false
-	}
-	n, err := strconv.Atoi(strings.TrimSpace(line[:tab]))
-	if err != nil || n < 1 {
-		return 0, "", false
-	}
-	return n, line[tab+1:], true
-}
 
-func parseEmptyRead(result string) (int, bool) {
-	s := strings.TrimSpace(result)
-	if !strings.HasPrefix(s, "(文件共 ") || !strings.Contains(s, " 行，第 ") || !strings.HasSuffix(s, " 行之后没有内容)") {
-		return 0, false
-	}
-	n, _, ok := strings.Cut(strings.TrimPrefix(s, "(文件共 "), " 行，第 ")
-	if !ok {
-		return 0, false
-	}
-	total, err := strconv.Atoi(n)
-	if err != nil || total < 0 {
-		return 0, false
-	}
-	return total, true
-}
 
 func parseReadCard(result string) (lines []readLine, total int, ok bool) {
 	text := strings.TrimRight(result, "\r\n")
 	if strings.HasPrefix(strings.TrimSpace(text), "error:") {
 		return nil, 0, false
 	}
-	if total, empty := parseEmptyRead(text); empty {
+	if total, empty := cimui.ParseEmptyRead(text); empty {
 		return nil, total, true
 	}
 	truncated := false
@@ -572,7 +472,7 @@ func parseReadCard(result string) (lines []readLine, total int, ok bool) {
 		if strings.TrimSpace(line) == "" && len(lines) == 0 {
 			continue
 		}
-		n, body, parsed := parseReadLine(line)
+		n, body, parsed := cimui.ParseReadLine(line)
 		if !parsed {
 			return nil, 0, false
 		}
@@ -629,46 +529,17 @@ func chatSmallButton(c *ui.Context, label string) ui.Element {
 	return action.Button(c, label, action.ButtonProps{Variant: action.Text, Size: theme.Small})
 }
 
-func commandBrief(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if i := strings.IndexAny(raw, "\r\n"); i >= 0 {
-		raw = strings.TrimSpace(raw[:i])
-	}
-	low := strings.ToLower(raw)
-	switch {
-	case strings.HasPrefix(low, "git status"):
-		return "查看 Git 状态"
-	case strings.HasPrefix(low, "git diff"), strings.HasPrefix(low, "git show"):
-		return "查看 Git 差异"
-	case strings.HasPrefix(low, "git log"):
-		return "查看提交历史"
-	case strings.HasPrefix(low, "ls"), strings.HasPrefix(low, "dir"):
-		return "列出目录"
-	case strings.Contains(low, "go test"), strings.Contains(low, "npm test"), strings.Contains(low, "pnpm test"):
-		return "运行测试"
-	case strings.HasPrefix(low, "cat "), strings.HasPrefix(low, "type "):
-		return "查看文件内容"
-	case strings.HasPrefix(low, "mkdir"), strings.HasPrefix(low, "md "):
-		return "创建目录"
-	case strings.HasPrefix(low, "rm "), strings.HasPrefix(low, "del "):
-		return "删除文件"
-	case raw == "":
-		return "执行操作"
-	default:
-		return ellipsis(raw, 36)
-	}
-}
 
 func (a *app) bashOutputCard(c *ui.Context, m *uiMsg) {
 	if m == nil || m.tool == nil {
 		return
 	}
-	if m.tool.running && bashOutputEmpty(m.tool.result) {
+	if m.tool.running && cimui.BashOutputEmpty(m.tool.result) {
 		return
 	}
 	output := ""
-	if !bashOutputEmpty(m.tool.result) {
-		output = bashOutputBody(m.tool.result)
+	if !cimui.BashOutputEmpty(m.tool.result) {
+		output = cimui.BashOutputBody(m.tool.result)
 	}
 	a.commandDetail(c, m, toolInvocation(m.tool), output)
 }
@@ -726,8 +597,8 @@ func (a *app) readOutputCard(c *ui.Context, m *uiMsg) bool {
 	if !ok {
 		return false
 	}
-	path := readArgPath(m.tool.args)
-	lang := readLang(path)
+	path := cimui.ReadArgPath(m.tool.args)
+	lang := cimui.ReadLang(path)
 	hidden := len(lines) - chatReadMaxLines
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Wrap().Children(func() {
 		if path != "" {
@@ -762,7 +633,7 @@ func (a *app) readOutputCard(c *ui.Context, m *uiMsg) bool {
 		shown = readCopyText(lines[:head])
 	}
 	a.callBlock(c, m, toolCopyText(m.tool, readCopyText(lines)), func() {
-		chatCodeEmbedded(c.Key("head"), joinCall(toolInvocation(m.tool), shown), lang, true)
+		chatCodeEmbedded(c.Key("head"), cimui.JoinCall(toolInvocation(m.tool), shown), lang, true)
 		if capped {
 			rest := "… 其余 " + strconv.Itoa(hidden) + " 行"
 			if chatSmallButton(c, rest).Label("展开其余 " + strconv.Itoa(hidden) + " 行").Clicked() {
@@ -774,56 +645,12 @@ func (a *app) readOutputCard(c *ui.Context, m *uiMsg) bool {
 	return true
 }
 
-func toolTitle(name string) string {
-	switch name {
-	case "write_file":
-		return "写入"
-	case "edit_file":
-		return "编辑"
-	case "read_file":
-		return "读取"
-	case "run_code":
-		return "代码"
-	case "bash", "pwsh":
-		return "运行命令"
-	case "grep":
-		return "搜索文件内容"
-	case "glob":
-		return "查找文件"
-	case "web_search":
-		return "网页搜索"
-	case "web_fetch":
-		return "网页获取"
-	case "job_list":
-		return "查看后台任务"
-	case "job_output":
-		return "读取任务输出"
-	case "job_kill":
-		return "取消后台任务"
-	case "create_goal":
-		return "创建目标"
-	case "get_goal":
-		return "查看目标"
-	case "update_goal":
-		return "更新目标"
-	case "task":
-		return "创建子智能体"
-	case "todo":
-		return "更新任务清单"
-	case "ask_user_question":
-		return "提问"
-	case "exit_plan_mode":
-		return "退出计划模式"
-	default:
-		return name
-	}
-}
 
 func toolSummary(tool *toolView) (title, summary, stat string) {
 	if tool == nil {
 		return "", "", ""
 	}
-	title = toolTitle(tool.name)
+	title = cimui.ToolTitle(tool.name)
 	var body struct {
 		Path        string `json:"path"`
 		Content     string `json:"content"`
@@ -845,9 +672,9 @@ func toolSummary(tool *toolView) (title, summary, stat string) {
 	case body.Path != "":
 		summary = body.Path
 	case body.Code != "":
-		summary = commandBrief(body.Code)
+		summary = cimui.CommandBrief(body.Code)
 	case body.Command != "":
-		summary = commandBrief(body.Command)
+		summary = cimui.CommandBrief(body.Command)
 	case body.Pattern != "":
 		summary = body.Pattern
 	case body.Query != "":
@@ -880,7 +707,7 @@ func chatToolLine(tool *toolView) string {
 		line += "  " + stat
 	}
 	if (tool.name == "bash" || tool.name == "pwsh") && !tool.running {
-		if code, ok := bashExitCode(tool.result); ok && code != 0 {
+		if code, ok := cimui.BashExitCode(tool.result); ok && code != 0 {
 			line += "  退出码 " + strconv.Itoa(code)
 		} else if tool.failed {
 			line += "  未正常退出"
@@ -1086,7 +913,7 @@ func hoverActions(c *ui.Context, hovered bool, body func()) {
 }
 
 func (a *app) hoverClock(c *ui.Context, at time.Time, hovered bool, prefix string) {
-	clock := messageClock(at)
+	clock := cimui.MessageClock(at)
 	if clock == "" {
 		return
 	}
@@ -1096,20 +923,6 @@ func (a *app) hoverClock(c *ui.Context, at time.Time, hovered bool, prefix strin
 	}
 }
 
-func messageClock(at time.Time) string {
-	if at.IsZero() {
-		return ""
-	}
-	now := time.Now()
-	clock := at.Format("15:04")
-	if at.Year() == now.Year() && at.YearDay() == now.YearDay() {
-		return clock
-	}
-	if at.Year() == now.Year() {
-		return at.Format("01-02") + " " + clock
-	}
-	return at.Format("2006-01-02") + " " + clock
-}
 
 func (a *app) chatUserMessage(c *ui.Context, m *uiMsg, hovered bool) {
 	if !hovered {
@@ -1165,9 +978,9 @@ func toolInvocation(tool *toolView) string {
 	}
 	if json.Unmarshal([]byte(tool.args), &body) != nil {
 		if strings.TrimSpace(tool.args) == "" {
-			return toolTitle(tool.name)
+			return cimui.ToolTitle(tool.name)
 		}
-		return toolTitle(tool.name) + "\n" + tool.args
+		return cimui.ToolTitle(tool.name) + "\n" + tool.args
 	}
 	if cmd := strings.TrimSpace(body.Command); cmd != "" {
 		return cmd
@@ -1191,25 +1004,14 @@ func toolInvocation(tool *toolView) string {
 		parts = append(parts, "limit "+strconv.Itoa(body.Limit))
 	}
 	if len(parts) == 0 {
-		return toolTitle(tool.name)
+		return cimui.ToolTitle(tool.name)
 	}
 	return strings.Join(parts, " ")
 }
 
-func joinCall(invocation, body string) string {
-	invocation = strings.TrimSpace(invocation)
-	body = strings.TrimSpace(body)
-	if invocation == "" {
-		return body
-	}
-	if body == "" {
-		return invocation
-	}
-	return invocation + "\n\n" + body
-}
 
 func toolCopyText(tool *toolView, result string) string {
-	return joinCall(toolInvocation(tool), result)
+	return cimui.JoinCall(toolInvocation(tool), result)
 }
 
 // callBlock is one filled code block: the call and its result, with the copy
@@ -1564,29 +1366,7 @@ func (a *app) turnChangedFilesCard(c *ui.Context, m *uiMsg, row *chatRow, change
 	})
 }
 
-func presentFileMeta(path string) string {
-	ext := strings.TrimPrefix(strings.ToUpper(filepath.Ext(path)), ".")
-	if mime := imageMime(strings.ToLower(filepath.Ext(path))); mime != "" {
-		if ext == "JPG" {
-			ext = "JPEG"
-		}
-		return ext
-	}
-	if ext == "" {
-		return "文件"
-	}
-	return ext
-}
 
-func markdownMentionsPath(text, path string) bool {
-	if path == "" || text == "" {
-		return false
-	}
-	base := filepath.Base(path)
-	slash := filepath.ToSlash(path)
-	return strings.Contains(text, "]("+slash+")") || strings.Contains(text, "]("+path+")") ||
-		strings.Contains(text, "]("+base+")") || strings.Contains(text, "!["+base)
-}
 
 // chatTurnImages shows workspace images saved this turn when the reply did not
 // already embed them via Markdown — so users see the picture in-chat.
@@ -1594,10 +1374,10 @@ func (a *app) chatTurnImages(c *ui.Context, text string, presents []*uiMsg) {
 	paths := turnPresentPaths(presents)
 	ui.Column(c).Gap(8).Children(func() {
 		for _, path := range paths {
-			if imageMime(strings.ToLower(filepath.Ext(path))) == "" {
+			if cimui.ImageMime(strings.ToLower(filepath.Ext(path))) == "" {
 				continue
 			}
-			if markdownMentionsPath(text, path) {
+			if cimui.MarkdownMentionsPath(text, path) {
 				continue
 			}
 			a.chatWorkspaceImage(c.Key("turn-img:"+path), path, 320)
@@ -1617,7 +1397,7 @@ func (a *app) turnPresentedFilesCard(c *ui.Context, presents []string) {
 				Radius(tk.BorderRadiusLG).Border(1, tk.BorderSecondary).Background(tk.BgContainer).
 				Cursor(ui.CursorPointer).Label("在侧边栏预览 " + p)
 			card.Children(func() {
-				if imageMime(strings.ToLower(filepath.Ext(p))) != "" {
+				if cimui.ImageMime(strings.ToLower(filepath.Ext(p))) != "" {
 					ui.Column(c).Width(48).Height(48).Radius(10).Clip().Shrink(0).Children(func() {
 						a.chatWorkspaceImage(c, p, 48)
 					})
@@ -1630,7 +1410,7 @@ func (a *app) turnPresentedFilesCard(c *ui.Context, presents []string) {
 				ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
 					display.Text(c, filepath.Base(p), display.TextProps{Strong: true, FontSize: 13, Rows: 1})
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						display.Text(c, presentFileMeta(p), display.TextProps{Type: display.TextSecondary, FontSize: 11})
+						display.Text(c, cimui.PresentFileMeta(p), display.TextProps{Type: display.TextSecondary, FontSize: 11})
 						display.Text(c, "在侧边栏预览", display.TextProps{Type: display.TextSecondary, FontSize: 11})
 					})
 				})
@@ -1804,7 +1584,7 @@ func (a *app) turnFooter(c *ui.Context, m *uiMsg, row *chatRow, hovered bool) {
 			meta.Opacity(0)
 		}
 		meta.Children(func() {
-			if clock := messageClock(m.at); clock != "" {
+			if clock := cimui.MessageClock(m.at); clock != "" {
 				display.Text(c, clock, display.TextProps{Type: display.TextSecondary, FontSize: 12}).Label("回复时间 " + clock)
 			}
 			switch action.ActionIconGroup(c, action.ActionIconGroupProps{Size: theme.Small, Items: items,

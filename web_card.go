@@ -12,6 +12,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/display"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
+	cimui "mygo-harness/internal/ui"
 )
 
 type webSource struct {
@@ -243,7 +244,7 @@ func (a *app) webOutputCard(c *ui.Context, m *uiMsg) bool {
 // chatWorkspaceImage renders a workspace image inline when the path looks like an image.
 func (a *app) chatWorkspaceImage(c *ui.Context, rel string, size float32) {
 	rel = strings.TrimSpace(rel)
-	if rel == "" || imageMime(strings.ToLower(filepath.Ext(rel))) == "" {
+	if rel == "" || cimui.ImageMime(strings.ToLower(filepath.Ext(rel))) == "" {
 		return
 	}
 	load := a.chatImageLoader()

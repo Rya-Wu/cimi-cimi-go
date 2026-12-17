@@ -14,6 +14,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/field"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
+	cimui "mygo-harness/internal/ui"
 )
 
 // Trajectory page (v4): toolbar + stack bar, left icon/tint list (no role-name
@@ -138,14 +139,14 @@ func eventSummary(ev Event) string {
 	switch ev.Kind {
 	case "user":
 		s, _ := ev.Data["text"].(string)
-		return ellipsis(s, 120)
+		return cimui.Ellipsis(s, 120)
 	case "assistant":
 		if mm, ok := ev.Data["message"].(map[string]any); ok {
 			s, _ := mm["Content"].(string)
 			if s == "" {
 				s, _ = mm["content"].(string)
 			}
-			return ellipsis(s, 120)
+			return cimui.Ellipsis(s, 120)
 		}
 		return "(模型回复)"
 	case "tool_start":
@@ -155,9 +156,9 @@ func eventSummary(ev Event) string {
 		name, _ := ev.Data["name"].(string)
 		r, _ := ev.Data["result"].(string)
 		if name == "" {
-			return ellipsis(r, 100)
+			return cimui.Ellipsis(r, 100)
 		}
-		return name + " → " + ellipsis(r, 80)
+		return name + " → " + cimui.Ellipsis(r, 80)
 	case "todo":
 		return "任务清单更新"
 	case "subagent":
@@ -176,7 +177,7 @@ func eventSummary(ev Event) string {
 		return tl + " · " + dec
 	case "error":
 		s, _ := ev.Data["text"].(string)
-		return ellipsis(s, 120)
+		return cimui.Ellipsis(s, 120)
 	case "stopped":
 		return "用户已取消"
 	case "compact":
@@ -189,7 +190,7 @@ func eventSummary(ev Event) string {
 		return "会话 · 模式 " + m
 	case "note":
 		s, _ := ev.Data["text"].(string)
-		return ellipsis(s, 120)
+		return cimui.Ellipsis(s, 120)
 	}
 	return ""
 }
@@ -253,15 +254,6 @@ func eventSourceLabel(ev Event) string {
 	}
 }
 
-func ellipsis(s string, n int) string {
-	s = strings.ReplaceAll(s, "\n", " ")
-	s = strings.Join(strings.Fields(s), " ")
-	if len([]rune(s)) > n {
-		r := []rune(s)
-		return string(r[:n]) + "…"
-	}
-	return s
-}
 
 type trajStats struct {
 	duration           time.Duration

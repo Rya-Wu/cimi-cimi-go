@@ -33,6 +33,7 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/overlay"
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 
+	cimui "mygo-harness/internal/ui"
 	"mygo-harness/internal/tools"
 )
 
@@ -462,7 +463,7 @@ func rtFileIcon(name string, dir bool) *ui.SVG {
 	switch {
 	case dir:
 		return lucide.Folder()
-	case imageMime(strings.ToLower(filepath.Ext(name))) != "":
+	case cimui.ImageMime(strings.ToLower(filepath.Ext(name))) != "":
 		return lucide.FileImage()
 	case strings.HasSuffix(strings.ToLower(name), ".md"):
 		return lucide.FileText()
@@ -607,7 +608,7 @@ func (a *app) openTextTab(rel string) {
 	}
 	a.errText = ""
 	tab := sideTab{kind: "text", title: filepath.Base(full), body: string(b), draft: string(b), path: full, size: info.Size()}
-	if mime := imageMime(strings.ToLower(filepath.Ext(full))); mime != "" {
+	if mime := cimui.ImageMime(strings.ToLower(filepath.Ext(full))); mime != "" {
 		tab.kind, tab.body = "image", ""
 		if cfg, err := decodeImageConfig(b, mime); err == nil {
 			tab.imgW, tab.imgH = cfg.Width, cfg.Height

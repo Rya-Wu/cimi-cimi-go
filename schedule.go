@@ -13,6 +13,7 @@ import (
 	// Embed IANA zoneinfo so LoadLocation("Asia/Shanghai") works on Windows hosts
 	// that do not ship a zoneinfo database.
 	_ "time/tzdata"
+	cimui "mygo-harness/internal/ui"
 )
 
 // ScheduleTask is one retained Host reminder bound to its original Session.
@@ -156,7 +157,7 @@ func newScheduleID() string {
 func clampTitle(title, prompt string) string {
 	title = strings.TrimSpace(title)
 	if title == "" {
-		title = ellipsis(strings.TrimSpace(prompt), 40)
+		title = cimui.Ellipsis(strings.TrimSpace(prompt), 40)
 	}
 	if title == "" {
 		title = "定时任务"
