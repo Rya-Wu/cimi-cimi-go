@@ -1,0 +1,7 @@
+{
+  "name": "Cimi Harness",
+  "identifier": "ai.cimi.harness",
+  "version": "0.2.2",
+  "icon": "assets/icon.png",
+  "out": "dist"
+}

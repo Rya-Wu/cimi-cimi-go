@@ -1,0 +1,20 @@
+﻿# Go 构建产物与本地缓存
+.build/
+.gocache/
+.gomodcache/
+.gopath/
+build/
+dist/
+package/
+package-v2/
+cimi-out-lobe65/
+*.exe
+
+# 本地参考资料（从已安装应用提取的专有内容，禁止分发）
+.dsh-ref/
+
+# macOS
+.DS_Store
+
+# 活体截图（含本机个人信息，仅本地留存，不入库）
+docs/evidence/*.png
